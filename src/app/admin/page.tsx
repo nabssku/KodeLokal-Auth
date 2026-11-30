@@ -89,29 +89,40 @@ async function AdminOverviewContent() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Dasbor Admin KodeLokal SSO
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Kelola aplikasi web terhubung, formulir pendaftaran dinamis,
-            branding login, dan peran pengguna (RBAC).
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Link href="/admin/apps">
-              <Button size="sm">
-                <AppWindow className="h-4 w-4" />
-                Kelola Aplikasi Klien
-              </Button>
-            </Link>
+      <div className="relative overflow-hidden rounded-2xl border border-border/90 bg-gradient-to-br from-[var(--brand-accent)]/10 via-card to-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-none sm:p-7">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <Badge variant="default" className="mb-2.5">
+              Pusat Kontrol SSO
+            </Badge>
+            <h1 className="text-2xl font-bold tracking-tight">
+              Dasbor Admin KodeLokal SSO
+            </h1>
+            <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">
+              Kelola aplikasi web terhubung, formulir pendaftaran dinamis,
+              branding login, dan peran pengguna (RBAC) dari satu tempat.
+            </p>
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <Link href="/admin/apps">
+                <Button size="sm">
+                  <AppWindow className="h-4 w-4" />
+                  Kelola Aplikasi Klien
+                </Button>
+              </Link>
+              <Link href="/admin/users">
+                <Button variant="outline" size="sm">
+                  <Users className="h-4 w-4" />
+                  Pengguna & Role
+                </Button>
+              </Link>
+            </div>
           </div>
+          <KodeLokalMascot
+            mood="top"
+            size={92}
+            className="hidden shrink-0 sm:block"
+          />
         </div>
-        <KodeLokalMascot
-          mood="top"
-          size={88}
-          className="hidden sm:block shrink-0"
-        />
       </div>
 
       {/* Metrics */}
@@ -119,16 +130,20 @@ async function AdminOverviewContent() {
         {metrics.map((m) => {
           const Icon = m.icon;
           return (
-            <Link key={m.label} href={m.href}>
-              <Card className="transition-colors hover:border-[var(--brand-accent)]/50">
-                <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <Link key={m.label} href={m.href} className="group">
+              <Card className="transition-all duration-200 group-hover:-translate-y-0.5 group-hover:border-[var(--brand-accent)]/50 group-hover:shadow-md">
+                <CardHeader className="flex flex-row items-center justify-between pb-2.5">
                   <CardDescription className="font-medium">
                     {m.label}
                   </CardDescription>
-                  <Icon className="h-4 w-4 text-[var(--brand-accent)]" />
+                  <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-accent)]/12 text-[var(--brand-accent)] transition-colors group-hover:bg-[var(--brand-accent)] group-hover:text-white">
+                    <Icon className="h-4 w-4" />
+                  </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-3xl font-bold tracking-tight">{m.value}</p>
+                  <p className="text-3xl font-bold tracking-tight tabular-nums">
+                    {m.value}
+                  </p>
                 </CardContent>
               </Card>
             </Link>

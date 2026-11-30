@@ -441,7 +441,7 @@ export default function AccountPage() {
 
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         {/* Welcome Banner */}
-        <div className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-border bg-card p-6 sm:flex-row sm:items-center">
+        <div className="mb-8 flex flex-col justify-between gap-4 rounded-2xl border border-border/90 bg-gradient-to-br from-[var(--brand-accent)]/10 via-card to-card p-6 shadow-[0_1px_2px_rgba(15,23,42,0.04),0_8px_24px_-8px_rgba(15,23,42,0.06)] dark:shadow-none sm:flex-row sm:items-center sm:p-7">
           <div className="flex items-center gap-4">
             <Avatar
               src={user?.image}
