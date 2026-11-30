@@ -5,6 +5,10 @@ import Link from "next/link";
 import { Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
+import {
+  isTurnstileEnabled,
+  TurnstileWidget,
+} from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,24 +20,37 @@ function ForgotPasswordContent() {
   const [email, setEmail] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [sent, setSent] = React.useState(false);
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
+    if (isTurnstileEnabled && !turnstileToken) {
+      toast.error("Mohon selesaikan verifikasi keamanan Turnstile terlebih dahulu.");
+      return;
+    }
     setSubmitting(true);
     try {
       const redirectTo = `${window.location.origin}/reset-password${queryString}`;
       const res = await authClient.requestPasswordReset({
         email: email.trim(),
         redirectTo,
+        fetchOptions: turnstileToken
+          ? { headers: { "x-captcha-response": turnstileToken } }
+          : undefined,
       });
       if (res.error) {
+        setTurnstileToken("");
+        setTurnstileResetKey((k) => k + 1);
         toast.error(res.error.message || "Gagal mengirim tautan reset.");
         return;
       }
       setSent(true);
       toast.success("Instruksi reset kata sandi telah dikirim.");
     } catch {
+      setTurnstileToken("");
+      setTurnstileResetKey((k) => k + 1);
       toast.error("Terjadi kesalahan saat memproses permintaan.");
     } finally {
       setSubmitting(false);
@@ -77,6 +94,10 @@ function ForgotPasswordContent() {
               onChange={(e) => setEmail(e.target.value)}
             />
           </div>
+          <TurnstileWidget
+            onToken={setTurnstileToken}
+            resetKey={turnstileResetKey}
+          />
           <Button type="submit" className="w-full" disabled={submitting}>
             {submitting ? (
               <Loader2 className="h-4 w-4 animate-spin" />

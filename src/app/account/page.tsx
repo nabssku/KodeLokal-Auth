@@ -19,6 +19,7 @@ import {
   User as UserIcon,
 } from "lucide-react";
 import { toast } from "sonner";
+import { TwoFactorSettingsCard } from "@/components/account/two-factor-settings-card";
 import { DynamicFieldRenderer } from "@/components/auth/dynamic-field-renderer";
 import {
   KodeLokalLogo,
@@ -704,6 +705,18 @@ export default function AccountPage() {
                   </div>
                 </CardContent>
               </Card>
+
+              <TwoFactorSettingsCard
+                twoFactorEnabled={Boolean(
+                  (user as { twoFactorEnabled?: boolean | null } | undefined)
+                    ?.twoFactorEnabled,
+                )}
+                hasPasswordAccount={hasPasswordAccount}
+                onChanged={() => {
+                  void refetch();
+                  void loadAccountData();
+                }}
+              />
             </div>
           </TabsContent>
 

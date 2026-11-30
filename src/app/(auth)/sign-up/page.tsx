@@ -11,6 +11,10 @@ import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { DynamicFieldRenderer } from "@/components/auth/dynamic-field-renderer";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import {
+  isTurnstileEnabled,
+  TurnstileWidget,
+} from "@/components/auth/turnstile-widget";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +49,8 @@ function SignUpContent() {
 
   const [submitting, setSubmitting] = React.useState(false);
   const [googleLoading, setGoogleLoading] = React.useState(false);
+  const [turnstileToken, setTurnstileToken] = React.useState("");
+  const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
 
   const signUpCustomFields = React.useMemo(
     () => (client?.customFields ?? []).filter((f) => f.showOnSignUp),
@@ -87,15 +93,27 @@ function SignUpContent() {
         }
       }
 
+      if (isTurnstileEnabled && !turnstileToken) {
+        toast.error(
+          "Mohon selesaikan verifikasi keamanan Turnstile terlebih dahulu.",
+        );
+        return;
+      }
+
       const trimmedEmail = String(values.email).trim();
       const res = await authClient.signUp.email({
         name: String(values.name).trim(),
         email: trimmedEmail,
         password: String(values.password),
         callbackURL: isOAuthFlow ? undefined : "/verify-email?verified=true",
+        fetchOptions: turnstileToken
+          ? { headers: { "x-captcha-response": turnstileToken } }
+          : undefined,
       });
 
       if (res.error) {
+        setTurnstileToken("");
+        setTurnstileResetKey((k) => k + 1);
         toast.error(res.error.message || "Gagal mendaftarkan akun.");
         return;
       }
@@ -339,6 +357,11 @@ function SignUpContent() {
                   />
                 </div>
               ) : null}
+
+              <TurnstileWidget
+                onToken={setTurnstileToken}
+                resetKey={turnstileResetKey}
+              />
 
               <Button type="submit" className="w-full" disabled={submitting}>
                 {submitting ? (
