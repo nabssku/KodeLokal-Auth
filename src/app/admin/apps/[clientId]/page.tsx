@@ -979,9 +979,11 @@ export default function AdminAppDetailPage() {
           <IntegrationGuide
             clientId={app.clientId}
             appName={app.name}
-            redirectUri={app.redirectUris[0] || "https://app-anda.com/callback"}
+            redirectUris={app.redirectUris}
+            postLogoutRedirectUris={app.postLogoutRedirectUris}
             isPublicClient={app.isPublicClient}
             defaultRole={defaultRole}
+            availableRoles={availableRoles}
             customFields={customFields}
           />
         </TabsContent>
