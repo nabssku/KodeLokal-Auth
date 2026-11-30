@@ -162,21 +162,78 @@ export async function PATCH(
   }
 
   try {
-    await auth.api.adminUpdateOAuthClient({
-      headers: guard.reqHeaders,
-      body: {
-        client_id: clientId,
-        update: {
-          client_name: body.name,
-          logo_uri: body.logoUrl === null ? undefined : body.logoUrl,
-          redirect_uris: body.redirectUris,
-          post_logout_redirect_uris: body.postLogoutRedirectUris,
-          skip_consent: body.skipConsent,
-          disabled: body.disabled,
-          metadata: { appClientId: clientId },
+    type OAuthClientUpdate = NonNullable<
+      Parameters<typeof auth.api.adminUpdateOAuthClient>[0]
+    >["body"]["update"];
+
+    // Hanya sertakan key yang benar-benar diperbarui agar nilai undefined tidak
+    // menimpa properti eksisting (seperti redirect_uris) saat Better Auth melakukan spread.
+    const oauthUpdate: OAuthClientUpdate = {};
+    if (body.name !== undefined) {
+      oauthUpdate.client_name = body.name;
+    }
+    if (typeof body.logoUrl === "string" && body.logoUrl.length > 0) {
+      oauthUpdate.logo_uri = body.logoUrl;
+    }
+    if (body.redirectUris !== undefined) {
+      oauthUpdate.redirect_uris = body.redirectUris;
+    }
+    if (
+      body.postLogoutRedirectUris !== undefined &&
+      body.postLogoutRedirectUris.length > 0
+    ) {
+      oauthUpdate.post_logout_redirect_uris = body.postLogoutRedirectUris;
+    }
+    if (body.skipConsent !== undefined) {
+      oauthUpdate.skip_consent = body.skipConsent;
+    }
+    if (body.disabled !== undefined) {
+      oauthUpdate.disabled = body.disabled;
+    }
+
+    if (Object.keys(oauthUpdate).length > 0) {
+      await auth.api.adminUpdateOAuthClient({
+        headers: guard.reqHeaders,
+        body: {
+          client_id: clientId,
+          update: oauthUpdate,
         },
-      },
-    });
+      });
+    }
+
+    // Better Auth adminUpdateOAuthClient mensyaratkan minimal 1 item untuk post_logout_redirect_uris
+    // dan hanya menerima string opsional untuk logo_uri, sehingga penghapusan ditangani langsung.
+    const directClientPatch: Partial<typeof oauthClient.$inferInsert> = {};
+    if (
+      (body.logoUrl === null || body.logoUrl === "") &&
+      existing[0].client.icon !== null
+    ) {
+      directClientPatch.icon = null;
+    }
+    if (
+      body.postLogoutRedirectUris !== undefined &&
+      body.postLogoutRedirectUris.length === 0 &&
+      (existing[0].client.postLogoutRedirectUris?.length ?? 0) > 0
+    ) {
+      directClientPatch.postLogoutRedirectUris = [];
+    }
+    const existingMeta = existing[0].client.metadata as
+      | Record<string, unknown>
+      | null
+      | undefined;
+    if (!existingMeta?.appClientId) {
+      directClientPatch.metadata = {
+        ...(existingMeta ?? {}),
+        appClientId: clientId,
+      };
+    }
+
+    if (Object.keys(directClientPatch).length > 0) {
+      await db
+        .update(oauthClient)
+        .set({ ...directClientPatch, updatedAt: new Date() })
+        .where(eq(oauthClient.clientId, clientId));
+    }
 
     const configUpdate = {
       slug: body.slug ?? existing[0].config?.slug ?? clientId,
