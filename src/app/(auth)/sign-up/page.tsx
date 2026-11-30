@@ -87,11 +87,12 @@ function SignUpContent() {
         }
       }
 
+      const trimmedEmail = String(values.email).trim();
       const res = await authClient.signUp.email({
         name: String(values.name).trim(),
-        email: String(values.email).trim(),
+        email: trimmedEmail,
         password: String(values.password),
-        callbackURL: isOAuthFlow ? undefined : "/account",
+        callbackURL: isOAuthFlow ? undefined : "/verify-email?verified=true",
       });
 
       if (res.error) {
@@ -100,13 +101,19 @@ function SignUpContent() {
       }
 
       const dataObj = res.data as {
+        token?: string | null;
         redirect?: boolean;
         url?: string;
         user?: { emailVerified?: boolean };
       } | null;
 
-      // Jika punya clientId & session sudah aktif, coba simpan profil kustom langsung
-      if (clientId && signUpCustomFields.length > 0 && !dataObj?.redirect) {
+      // Jika punya clientId & sesi sudah aktif (token ada), coba simpan profil kustom langsung
+      if (
+        clientId &&
+        signUpCustomFields.length > 0 &&
+        dataObj?.token &&
+        !dataObj?.redirect
+      ) {
         const profileRes = await fetch("/api/sso/profile", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -126,22 +133,29 @@ function SignUpContent() {
       }
 
       if (dataObj?.redirect && dataObj.url) {
-        // redirectPlugin sudah menavigasi
-        return;
-      }
-
-      if (dataObj?.user && dataObj.user.emailVerified === false && !isOAuthFlow) {
         toast.success(
-          "Akun dibuat! Silakan cek email Anda untuk verifikasi.",
-        );
-        router.push(
-          `/verify-email?email=${encodeURIComponent(String(values.email).trim())}`,
+          "Akun berhasil dibuat! Tautan verifikasi telah dikirim ke email Anda.",
         );
         return;
       }
 
-      if (!isOAuthFlow) {
-        toast.success("Pendaftaran berhasil!");
+      if (dataObj?.user && dataObj.user.emailVerified === false) {
+        toast.success(
+          "Akun berhasil dibuat! Silakan cek kotak masuk email Anda untuk verifikasi.",
+        );
+        const verifyParams = new URLSearchParams(
+          queryString.startsWith("?") ? queryString.slice(1) : queryString,
+        );
+        verifyParams.set("email", trimmedEmail);
+        verifyParams.set("sent", "1");
+        router.push(`/verify-email?${verifyParams.toString()}`);
+        return;
+      }
+
+      toast.success("Pendaftaran berhasil! Mengalihkan...");
+      if (isOAuthFlow) {
+        router.push(`/sign-in${queryString}`);
+      } else {
         router.push("/account");
         router.refresh();
       }
