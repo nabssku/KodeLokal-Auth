@@ -1,5 +1,6 @@
 import * as React from "react";
 import Link from "next/link";
+import { connection } from "next/server";
 import { desc, eq, sql } from "drizzle-orm";
 import {
   Activity,
@@ -28,6 +29,8 @@ import {
 } from "@/db/schema";
 
 async function AdminOverviewContent() {
+  await connection();
+
   const [
     [userCount],
     [appCount],
