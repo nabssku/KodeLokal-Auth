@@ -151,3 +151,22 @@ export const appUserRoleRelations = relations(appUserRole, ({ one }) => ({
     references: [oauthClient.clientId],
   }),
 }));
+
+export const adminApiToken = pgTable(
+  "admin_api_tokens",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    tokenHash: text("token_hash").notNull().unique(),
+    prefix: text("prefix").notNull(),
+    scopes: text("scopes").array().notNull(),
+    createdBy: text("created_by")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at").notNull(),
+    revokedAt: timestamp("revoked_at"),
+    lastUsedAt: timestamp("last_used_at"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => [index("adminApiToken_createdBy_idx").on(table.createdBy)],
+);
