@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   Activity,
   AppWindow,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   UserCircle,
@@ -21,6 +22,7 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Ringkasan", icon: LayoutDashboard, exact: true },
   { href: "/admin/apps", label: "Aplikasi Klien", icon: AppWindow },
   { href: "/admin/users", label: "Pengguna & Role", icon: Users },
+  { href: "/admin/tokens", label: "Token API", icon: KeyRound },
   { href: "/admin/audit", label: "Audit Log", icon: Activity },
 ];
 
