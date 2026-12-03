@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { DynamicFieldRenderer } from "@/components/auth/dynamic-field-renderer";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { GitHubAuthButton } from "@/components/auth/github-auth-button";
 import {
   isTurnstileEnabled,
   TurnstileWidget,
@@ -41,6 +42,7 @@ function SignUpContent() {
     clientId,
     client,
     googleEnabled,
+    githubEnabled,
     isOAuthFlow,
     queryString,
     loading,
@@ -49,6 +51,7 @@ function SignUpContent() {
 
   const [submitting, setSubmitting] = React.useState(false);
   const [googleLoading, setGoogleLoading] = React.useState(false);
+  const [githubLoading, setGithubLoading] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState("");
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
 
@@ -201,6 +204,23 @@ function SignUpContent() {
     }
   };
 
+  const handleGithubSignUp = async () => {
+    setGithubLoading(true);
+    try {
+      const res = await authClient.signIn.social({
+        provider: "github",
+        callbackURL: "/account",
+      });
+      if (res.error) {
+        toast.error(res.error.message || "Gagal mendaftar dengan GitHub.");
+        setGithubLoading(false);
+      }
+    } catch {
+      toast.error("Terjadi kesalahan saat menghubungkan ke GitHub.");
+      setGithubLoading(false);
+    }
+  };
+
   const allowSignUp = client ? client.allowSignUp : true;
   const allowEmail = client ? client.allowEmailPassword : true;
 
@@ -244,23 +264,32 @@ function SignUpContent() {
         </div>
       ) : (
         <div className="space-y-5">
-          {googleEnabled ? (
+          {googleEnabled || githubEnabled ? (
             <div className="space-y-2">
-              <GoogleAuthButton
-                onClick={handleGoogleSignUp}
-                loading={googleLoading}
-                label="Daftar dengan Google"
-              />
+              {googleEnabled ? (
+                <GoogleAuthButton
+                  onClick={handleGoogleSignUp}
+                  loading={googleLoading}
+                  label="Daftar dengan Google"
+                />
+              ) : null}
+              {githubEnabled ? (
+                <GitHubAuthButton
+                  onClick={handleGithubSignUp}
+                  loading={githubLoading}
+                  label="Daftar dengan GitHub"
+                />
+              ) : null}
               {signUpCustomFields.length > 0 ? (
                 <p className="text-center text-xs text-muted-foreground">
-                  Setelah masuk dengan Google, Anda akan diminta melengkapi data
-                  khusus untuk <strong>{client?.name}</strong>.
+                  Setelah masuk dengan akun sosial, Anda akan diminta melengkapi
+                  data khusus untuk <strong>{client?.name}</strong>.
                 </p>
               ) : null}
             </div>
           ) : null}
 
-          {googleEnabled && allowEmail ? (
+          {(googleEnabled || githubEnabled) && allowEmail ? (
             <div className="relative flex items-center justify-center">
               <Separator />
               <span className="absolute bg-card px-2.5 text-xs uppercase tracking-wider text-muted-foreground">

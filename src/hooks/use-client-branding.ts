@@ -8,6 +8,7 @@ interface ClientBrandingState {
   clientId: string | null;
   client: ClientPublicConfig | null;
   googleEnabled: boolean;
+  githubEnabled: boolean;
   isOAuthFlow: boolean;
   queryString: string;
   loading: boolean;
@@ -25,11 +26,13 @@ export function useClientBranding(): ClientBrandingState {
   const [state, setState] = React.useState<{
     client: ClientPublicConfig | null;
     googleEnabled: boolean;
+    githubEnabled: boolean;
     loading: boolean;
     error: string | null;
   }>({
     client: null,
     googleEnabled: false,
+    githubEnabled: false,
     loading: true,
     error: null,
   });
@@ -45,6 +48,7 @@ export function useClientBranding(): ClientBrandingState {
         const json = (await res.json()) as {
           client?: ClientPublicConfig | null;
           googleEnabled?: boolean;
+          githubEnabled?: boolean;
           error?: string;
         };
         if (!active) return;
@@ -52,6 +56,7 @@ export function useClientBranding(): ClientBrandingState {
           setState({
             client: null,
             googleEnabled: false,
+            githubEnabled: false,
             loading: false,
             error: json.error || "Gagal memuat konfigurasi aplikasi.",
           });
@@ -60,6 +65,7 @@ export function useClientBranding(): ClientBrandingState {
         setState({
           client: json.client ?? null,
           googleEnabled: Boolean(json.googleEnabled),
+          githubEnabled: Boolean(json.githubEnabled),
           loading: false,
           error: null,
         });
@@ -69,6 +75,7 @@ export function useClientBranding(): ClientBrandingState {
         setState({
           client: null,
           googleEnabled: false,
+          githubEnabled: false,
           loading: false,
           error: "Terjadi kesalahan jaringan saat memuat konfigurasi.",
         });
@@ -83,6 +90,7 @@ export function useClientBranding(): ClientBrandingState {
     clientId,
     client: state.client,
     googleEnabled: state.googleEnabled,
+    githubEnabled: state.githubEnabled,
     isOAuthFlow,
     queryString,
     loading: state.loading,
