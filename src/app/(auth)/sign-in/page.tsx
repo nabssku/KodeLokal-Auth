@@ -7,6 +7,7 @@ import { KeyRound, Loader2, LogIn, Mail, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { GoogleAuthButton } from "@/components/auth/google-auth-button";
+import { GitHubAuthButton } from "@/components/auth/github-auth-button";
 import {
   isTurnstileEnabled,
   TurnstileWidget,
@@ -23,7 +24,7 @@ type SignInMode = "password" | "otp";
 function SignInContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { client, googleEnabled, isOAuthFlow, queryString, loading, error } =
+  const { client, googleEnabled, githubEnabled, isOAuthFlow, queryString, loading, error } =
     useClientBranding();
 
   const [mode, setMode] = React.useState<SignInMode>("password");
@@ -34,6 +35,7 @@ function SignInContent() {
   const [resendCooldown, setResendCooldown] = React.useState(0);
   const [submitting, setSubmitting] = React.useState(false);
   const [googleLoading, setGoogleLoading] = React.useState(false);
+  const [githubLoading, setGithubLoading] = React.useState(false);
   const [turnstileToken, setTurnstileToken] = React.useState("");
   const [turnstileResetKey, setTurnstileResetKey] = React.useState(0);
 
@@ -216,6 +218,23 @@ function SignInContent() {
     }
   };
 
+  const handleGithubLogin = async () => {
+    setGithubLoading(true);
+    try {
+      const res = await authClient.signIn.social({
+        provider: "github",
+        callbackURL: nextUrl,
+      });
+      if (res.error) {
+        toast.error(res.error.message || "Gagal menghubungkan ke GitHub.");
+        setGithubLoading(false);
+      }
+    } catch {
+      toast.error("Terjadi kesalahan saat login GitHub.");
+      setGithubLoading(false);
+    }
+  };
+
   const allowEmail = client ? client.allowEmailPassword : true;
   const allowSignUp = client ? client.allowSignUp : true;
 
@@ -262,7 +281,15 @@ function SignInContent() {
             />
           ) : null}
 
-          {googleEnabled && allowEmail ? (
+          {githubEnabled ? (
+            <GitHubAuthButton
+              onClick={handleGithubLogin}
+              loading={githubLoading}
+              label="Masuk dengan GitHub"
+            />
+          ) : null}
+
+          {(googleEnabled || githubEnabled) && allowEmail ? (
             <div className="relative flex items-center justify-center">
               <Separator />
               <span className="absolute bg-card px-2.5 text-xs uppercase tracking-wider text-muted-foreground">

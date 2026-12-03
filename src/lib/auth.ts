@@ -37,6 +37,8 @@ const authSecret =
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
+const githubClientId = process.env.GITHUB_CLIENT_ID;
+const githubClientSecret = process.env.GITHUB_CLIENT_SECRET;
 const turnstileSecretKey = process.env.TURNSTILE_SECRET_KEY;
 
 function formatSecurityTimestamp(date: Date = new Date()): string {
@@ -122,16 +124,27 @@ export const auth = betterAuth({
       });
     },
   },
-  socialProviders:
-    googleClientId && googleClientSecret
+  socialProviders: {
+    ...(googleClientId && googleClientSecret
       ? {
           google: {
             clientId: googleClientId,
             clientSecret: googleClientSecret,
-            prompt: "select_account",
+            prompt: "select_account" as const,
           },
         }
-      : undefined,
+      : {}),
+    ...(githubClientId && githubClientSecret
+      ? {
+          github: {
+            clientId: githubClientId,
+            clientSecret: githubClientSecret,
+            // user:email WAJIB: tanpa scope ini email user sering kosong dan mapping gagal.
+            scope: ["read:user", "user:email"],
+          },
+        }
+      : {}),
+  },
   databaseHooks: {
     user: {
       create: {

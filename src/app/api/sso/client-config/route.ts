@@ -8,11 +8,15 @@ export async function GET(request: Request) {
   const googleEnabled = Boolean(
     process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
   );
+  const githubEnabled = Boolean(
+    process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET,
+  );
 
   if (!clientId) {
     return NextResponse.json({
       client: null,
       googleEnabled,
+      githubEnabled,
       databaseConfigured: isDatabaseConfigured(),
     });
   }
@@ -35,6 +39,7 @@ export async function GET(request: Request) {
   return NextResponse.json({
     client,
     googleEnabled: googleEnabled && client.allowGoogleAuth,
+    githubEnabled,
     databaseConfigured: true,
   });
 }
